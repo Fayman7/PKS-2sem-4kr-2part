@@ -1,0 +1,140 @@
+@model IEnumerable<LinePanelViewModel>
+@using ProductionManagementSystem.ViewModels
+@{
+    ViewData["Title"] = "Производственные линии";
+    var allPending = ViewBag.PendingOrders as List<PendingOrderOption> ?? new List<PendingOrderOption>();
+
+    List<PendingOrderOption> OrdersForLine(int lineId) =>
+        allPending.Where(o => o.ProductionLineId == lineId).ToList();
+}
+
+<h1 class="h3 mb-4">Интерактивная панель линий</h1>
+
+<div class="row g-4">
+    @foreach (var line in Model)
+    {
+        var active = line.Status == "Active";
+        var lineOrders = OrdersForLine(line.Id);
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 @(active ? "border-success" : "border-secondary")">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <strong>@line.Name</strong>
+                    <span class="badge @(active ? "bg-success" : "bg-secondary")">
+                        @(active ? "Работает" : "Остановлена")
+                    </span>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1">
+                        <span class="text-muted">Текущий продукт:</span>
+                        @(line.CurrentProductName ?? "—")
+                    </p>
+                    @if (line.CurrentOrderId.HasValue)
+                    {
+                        <label class="small text-muted">
+                            Прогресс (заказ #@line.CurrentOrderId)
+                            @if (!active) { <span class="text-warning">— приостановлен</span> }
+                        </label>
+                        <div class="progress mb-3" style="height:10px">
+                            <div class="progress-bar progress-bar-striped @(active ? "" : "bg-warning")"
+                                 style="width:@line.ProgressPercent%"></div>
+                        </div>
+                        <small class="text-muted">@line.ProgressPercent%</small>
+                    }
+
+                    <form asp-action="SetEfficiency" method="post" class="row g-2 align-items-end mb-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Id" value="@line.Id" />
+                        <input type="hidden" name="Name" value="@line.Name" />
+                        <div class="col-8">
+                            <label class="form-label small">Коэфф. эффективности (0,5–2,0)</label>
+                            <input type="number" name="EfficiencyFactor"
+                                   value="@line.EfficiencyFactor.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                   step="0.1" min="0.5" max="2" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-4">
+                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Применить</button>
+                        </div>
+                    </form>
+
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @if (active)
+                        {
+                            <form asp-action="Stop" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@line.Id" />
+                                <button type="submit" class="btn btn-sm btn-warning">Остановить</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="Activate" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@line.Id" />
+                                <button type="submit" class="btn btn-sm btn-success">Включить линию</button>
+                            </form>
+                        }
+                    </div>
+
+                    @if (active && line.CurrentOrderId == null)
+                    {
+                        <details open class="mb-3">
+                            <summary class="btn btn-sm btn-outline-secondary mb-2">Запустить линию (заказ в ожидании)</summary>
+                            @if (!lineOrders.Any())
+                            {
+                                <p class="small text-muted mb-0">Нет заказов в ожидании для этой линии. Создайте заказ и укажите эту линию.</p>
+                            }
+                            else
+                            {
+                                <form asp-action="StartLine" method="post" class="border rounded p-2 bg-light">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="LineId" value="@line.Id" />
+                                    <div class="mb-2">
+                                        <label class="form-label small">Заказ</label>
+                                        <select name="WorkOrderId" class="form-select form-select-sm" required>
+                                            @foreach (var o in lineOrders)
+                                            {
+                                                <option value="@o.Id">@o.Display</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-primary">Запустить</button>
+                                </form>
+                            }
+                        </details>
+                    }
+
+                    <h3 class="h6 mt-3">Расписание</h3>
+                    @if (!line.Schedule.Any())
+                    {
+                        <p class="small text-muted">Нет назначенных заказов</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush small">
+                            @foreach (var s in line.Schedule)
+                            {
+                                <li class="list-group-item px-0">
+                                    <div>#@s.OrderId — @s.ProductName × @s.Quantity
+                                        <span class="badge bg-secondary">@s.Status</span>
+                                    </div>
+                                    <div class="text-muted">@s.StartDate.ToString("dd.MM HH:mm") → @s.EstimatedEndDate.ToString("dd.MM HH:mm")</div>
+                                    @if (s.Status is "Pending" or "InProgress")
+                                    {
+                                        <form asp-action="Reschedule" method="post" class="mt-1 d-flex gap-1 align-items-center">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="OrderId" value="@s.OrderId" />
+                                            <input type="hidden" name="LineId" value="@line.Id" />
+                                            <input type="datetime-local" name="NewStartDate" class="form-control form-control-sm"
+                                                   value="@s.StartDate.ToString("yyyy-MM-ddTHH:mm")" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Перенести</button>
+                                        </form>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

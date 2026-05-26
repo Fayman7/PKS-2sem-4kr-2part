@@ -1,0 +1,78 @@
+@model OrderFormViewModel
+@{
+    ViewData["Title"] = "Новый заказ";
+}
+
+<h1 class="h3 mb-3">Создание заказа</h1>
+
+<form asp-action="Create" method="post" id="orderForm" class="col-lg-8">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="ProductId" class="form-label">Продукт</label>
+        <select asp-for="ProductId" class="form-select" asp-items="ViewBag.Products" id="productSelect">
+            <option value="">— выберите —</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Время на единицу (мин)</label>
+        <input type="text" id="timePerUnit" class="form-control" readonly />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Quantity" class="form-label"></label>
+        <input asp-for="Quantity" class="form-control" id="quantityInput" type="number" min="1" step="1" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="ProductionLineId" class="form-label">Производственная линия <span class="text-danger">*</span></label>
+        <select asp-for="ProductionLineId" class="form-select" asp-items="ViewBag.Lines" id="lineSelect" required>
+            <option value="">— выберите линию —</option>
+        </select>
+        <span asp-validation-for="ProductionLineId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="StartDate" class="form-label"></label>
+        <input asp-for="StartDate" class="form-control" type="datetime-local"
+               value="@Model.StartDate.ToString("yyyy-MM-ddTHH:mm")" />
+    </div>
+
+    <div class="alert alert-info" id="calcResult" style="display:none">
+        <div>Расчётное время: <strong id="calcMinutes">—</strong> мин</div>
+        <div>Окончание: <strong id="calcEnd">—</strong></div>
+        <div id="calcMaterials" class="mt-1 small"></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Создать заказ</button>
+    <a asp-action="Index" class="btn btn-link">Назад</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        async function recalc() {
+            const productId = document.getElementById('productSelect').value;
+            const quantity = document.getElementById('quantityInput').value;
+            const lineId = document.getElementById('lineSelect').value || '';
+            if (!productId || !quantity) return;
+
+            const res = await fetch(`/Orders/Calculate?productId=${productId}&quantity=${quantity}&lineId=${lineId}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            document.getElementById('timePerUnit').value = data.productionTimePerUnit ?? '';
+            document.getElementById('calcMinutes').textContent = data.minutes;
+            document.getElementById('calcEnd').textContent = data.endDate?.replace('T', ' ') ?? '';
+            const mat = document.getElementById('calcMaterials');
+            mat.textContent = data.materialsMessage ?? '';
+            mat.className = 'mt-1 small ' + (data.materialsOk ? 'text-success' : 'text-danger');
+            document.getElementById('calcResult').style.display = 'block';
+        }
+
+        document.getElementById('productSelect').addEventListener('change', recalc);
+        document.getElementById('quantityInput').addEventListener('input', recalc);
+        document.getElementById('lineSelect').addEventListener('change', recalc);
+    </script>
+}

@@ -1,0 +1,71 @@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Новый продукт" : "Редактирование продукта";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form asp-action="Save" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Category" class="form-label"></label>
+                <input asp-for="Category" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="ProductionTimePerUnit" class="form-label"></label>
+                <input asp-for="ProductionTimePerUnit" class="form-control" type="number" min="1" step="1" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="MinimalStock" class="form-label"></label>
+                <input asp-for="MinimalStock" class="form-control" type="number" min="1" step="1" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Specifications" class="form-label"></label>
+                <textarea asp-for="Specifications" class="form-control font-monospace small" rows="3" placeholder='{"key":"value"}'></textarea>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <h2 class="h5">Материалы на единицу <span class="text-danger">*</span></h2>
+            <p class="small text-muted">Отметьте хотя бы один материал и укажите количество на единицу продукта.</p>
+            <table class="table table-sm">
+                <thead><tr><th></th><th>Материал</th><th>Кол-во</th></tr></thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Materials.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <input type="hidden" asp-for="Materials[i].MaterialId" />
+                                <input type="hidden" asp-for="Materials[i].MaterialName" />
+                                <input type="hidden" asp-for="Materials[i].Unit" />
+                                <input asp-for="Materials[i].Selected" class="form-check-input" />
+                            </td>
+                            <td>@Model.Materials[i].MaterialName <small class="text-muted">(@Model.Materials[i].Unit)</small></td>
+                            <td><input asp-for="Materials[i].QuantityNeeded" class="form-control form-control-sm" type="number" min="1" step="1" style="max-width:100px" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Сохранить</button>
+    <a asp-action="Index" class="btn btn-link">Назад</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

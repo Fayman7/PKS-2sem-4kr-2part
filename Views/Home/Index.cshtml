@@ -1,0 +1,58 @@
+@{
+    ViewData["Title"] = "Главная";
+}
+
+<div class="text-center py-4">
+    <h1 class="display-5 mb-3">Интерактивная система управления производством</h1>
+    <p class="lead text-muted">Планирование заказов, управление линиями, учёт материалов и продукции</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="card-title">Материалы</h5>
+                <p class="card-text small text-muted">Склад, низкий запас, пополнение</p>
+                <a asp-controller="Materials" asp-action="Index" class="btn btn-outline-primary btn-sm">Открыть</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="card-title">Продукты</h5>
+                <p class="card-text small text-muted">Каталог, BOM, время производства</p>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-outline-primary btn-sm">Открыть</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="card-title">Заказы</h5>
+                <p class="card-text small text-muted">Создание, запуск, отмена</p>
+                <a asp-controller="Orders" asp-action="Index" class="btn btn-outline-primary btn-sm">Открыть</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="card-title">Линии</h5>
+                <p class="card-text small text-muted">Статус, эффективность, расписание</p>
+                <a asp-controller="Lines" asp-action="Index" class="btn btn-outline-primary btn-sm">Открыть</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-5">
+    <h2 class="h5">REST API</h2>
+    <ul class="small text-muted">
+        <li><code>GET /api/materials?low_stock=true</code></li>
+        <li><code>GET /api/products?category=...</code></li>
+        <li><code>GET /api/lines?available=true</code></li>
+        <li><code>GET /api/orders?status=active&amp;date=today</code></li>
+        <li><code>POST /api/calculate/production</code></li>
+    </ul>
+</div>

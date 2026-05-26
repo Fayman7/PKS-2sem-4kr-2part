@@ -1,0 +1,91 @@
+@using ProductionManagementSystem.Services
+@model IEnumerable<OrderListItemViewModel>
+@{
+    ViewData["Title"] = "Заказы";
+    string BadgeClass(string status) => status switch
+    {
+        "Pending" => "bg-secondary",
+        "InProgress" => "bg-primary",
+        "Completed" => "bg-success",
+        "Cancelled" => "bg-dark",
+        _ => "bg-light text-dark"
+    };
+    string StatusRu(string status) => status switch
+    {
+        "Pending" => "Ожидает",
+        "InProgress" => "В работе",
+        "Completed" => "Завершён",
+        "Cancelled" => "Отменён",
+        _ => status
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Панель заказов</h1>
+    <a asp-action="Create" class="btn btn-primary">Создать заказ</a>
+</div>
+
+<table class="table table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>№</th>
+            <th>Продукт</th>
+            <th>Количество</th>
+            <th>Линия</th>
+            <th>Статус</th>
+            <th>Срок выполнения</th>
+            <th>Прогресс</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var o in Model)
+        {
+            <tr>
+                <td>@o.Id</td>
+                <td>@o.ProductName</td>
+                <td>@o.Quantity</td>
+                <td>
+                    @if (o.ProductionLineId.HasValue)
+                    {
+                        @o.ProductionLineName
+                    }
+                    else
+                    {
+                        <span class="text-danger">не назначена</span>
+                    }
+                </td>
+                <td><span class="badge @BadgeClass(o.Status)">@StatusRu(o.Status)</span></td>
+                <td>@o.EstimatedEndDate.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>
+                    <div class="progress" style="min-width:80px;height:8px">
+                        <div class="progress-bar" style="width:@o.ProgressPercent%"></div>
+                    </div>
+                    <small>@o.ProgressPercent%</small>
+                </td>
+                <td class="text-end text-nowrap">
+                    @if (o.Status is "Pending" or "InProgress")
+                    {
+                        @if (o.CanStart)
+                        {
+                            <form asp-action="Start" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@o.Id" />
+                                <button type="submit" class="btn btn-sm btn-success">Запустить</button>
+                            </form>
+                        }
+                        else if (o.Status == "Pending")
+                        {
+                            <span class="small text-muted" title="@OrderLifecycleService.LineRequiredToStartMessage">Запуск недоступен</span>
+                        }
+                        <form asp-action="Cancel" method="post" class="d-inline" onsubmit="return confirm('Отменить заказ?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@o.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Отменить</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
